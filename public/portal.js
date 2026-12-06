@@ -71,6 +71,10 @@
       say(`Could not load your projects: ${error.message}`, true);
       return;
     }
+    if (projects.length === 1 && ['active', 'read_only'].includes(projects[0].access_state)) {
+      window.initWeddingWorkspace(client, session, projects[0]);
+      return;
+    }
     status.hidden = true;
     if (!projects.length) {
       addText(projectList, 'p', 'There are no wedding projects on this account yet.');
@@ -87,17 +91,26 @@
       if (names && names !== title) addText(card, 'p', names);
       addText(card, 'p', project.wedding_date ? new Date(`${project.wedding_date}T12:00:00`).toLocaleDateString() : 'Date not set');
       const stateText = project.access_state === 'active'
-        ? 'Your licensed workspace is active. Planning tools are being connected.'
+        ? 'Your licensed workspace is active.'
         : project.access_state === 'read_only'
           ? 'This project is available as a read-only archive.'
           : project.access_state === 'suspended'
             ? 'This project is currently unavailable. Contact support for help.'
             : 'Wedding details saved. Planning tools become available after portal access is activated.';
       addText(card, 'p', stateText, 'note');
-      if (project.access_state === 'setup') {
+      if (project.access_state === 'active' || project.access_state === 'read_only') {
+        const openButton = addText(card, 'button', 'Open planning workspace', 'button');
+        openButton.type = 'button';
+        openButton.addEventListener('click', () => window.initWeddingWorkspace(client, currentSession, project));
+      } else if (project.access_state === 'setup') {
         const selectButton = addText(card, 'button', 'Select this wedding', 'button');
         selectButton.type = 'button';
-        selectButton.addEventListener('click', () => { selectedProject = project; showPurchase(); });
+        selectButton.addEventListener('click', async () => {
+          selectedProject = project;
+          await loadPurchaseProduct();
+          if (purchaseProduct) showPurchase();
+          else say('Portal checkout is being prepared. Your saved wedding details are safe, but the purchase is not available yet.');
+        });
       }
       projectList.append(card);
     });
@@ -258,5 +271,11 @@
     say('Signing out…');
     const { error } = await client.auth.signOut();
     if (error) say(error.message, true);
+  });
+  document.getElementById('workspace-back').addEventListener('click', () => {
+    document.getElementById('wedding-workspace').hidden = true;
+    projectList.hidden = false;
+    document.getElementById('portal-purchase').hidden = true;
+    selectedProject = null;
   });
 })();
