@@ -1,0 +1,1 @@
+const menu=document.querySelector('.menu-toggle'),siteNav=document.querySelector('.site-nav');if(menu&&siteNav)menu.addEventListener('click',()=>{const expanded=siteNav.classList.toggle('open');menu.setAttribute('aria-expanded',String(expanded));menu.setAttribute('aria-label',expanded?'Close navigation':'Open navigation');menu.textContent=expanded?'×':'☰';});

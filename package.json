@@ -1,0 +1,15 @@
+{
+  "name": "haven-and-vows-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Haven & Vows public wedding planning website and Cloudflare Pages functions.",
+  "scripts": {
+    "start": "node server.js",
+    "pages:dev": "wrangler pages dev public",
+    "pages:deploy": "wrangler pages deploy public --project-name haven-and-vows"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "engines": { "node": ">=20" }
+}

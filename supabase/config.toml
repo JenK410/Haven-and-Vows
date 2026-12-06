@@ -1,0 +1,32 @@
+project_id = "haven-and-vows"
+
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+major_version = 15
+
+[db.migrations]
+enabled = true
+schema_paths = []
+
+[db.seed]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://localhost:4173"
+additional_redirect_urls = ["https://havenandvows.com", "https://havenandvows.com/portal", "https://havenandvows.com/portal?flow=recovery", "https://havenandvows.com/client-portal", "https://havenandvows.com/client-portal?flow=recovery", "http://localhost:4173", "http://localhost:4173/portal", "http://localhost:4173/portal?flow=recovery", "http://localhost:4173/client-portal", "http://localhost:4173/client-portal?flow=recovery"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+
+[storage]
+enabled = true
+file_size_limit = "25MiB"
