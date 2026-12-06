@@ -5,11 +5,18 @@
   "description": "Haven & Vows public wedding planning website and Cloudflare Pages functions.",
   "scripts": {
     "start": "node server.js",
-    "pages:dev": "wrangler pages dev public",
-    "pages:deploy": "wrangler pages deploy public --project-name haven-and-vows"
+    "build": "esbuild src/portal-client-entry.js --bundle --minify --format=iife --target=es2020 --outfile=public/assets/supabase-client.js",
+    "pages:dev": "npm run build && wrangler pages dev public",
+    "pages:deploy": "npm run build && wrangler pages deploy public --project-name haven-and-vows"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "wrangler": "^4.0.0"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  }
 }

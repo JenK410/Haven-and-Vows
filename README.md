@@ -4,7 +4,7 @@ The Cloudflare Pages site is in `public/`. Its separate client portal entry is `
 
 ## Local preview
 
-Use `Start Website.cmd` or `npm start` for the static website at `http://localhost:4173/`. For Pages Functions, use `npm run pages:dev` after setting local Wrangler variables; see `public/DEPLOY.md`.
+Use `Start Website.cmd` or `npm start` for the static website at `http://localhost:4173/`. For Pages Functions, use `npm run pages:dev` after setting local Wrangler variables; it bundles the Supabase browser client locally before preview. See `public/DEPLOY.md`.
 
 ## Deployment and checkout
 

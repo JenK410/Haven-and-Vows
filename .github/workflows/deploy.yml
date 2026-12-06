@@ -23,6 +23,10 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
+      - name: Install dependencies
+        run: npm ci
+      - name: Build the local Supabase client
+        run: npm run build
       - name: Deploy to Cloudflare Pages
         run: npx --yes wrangler@4 pages deploy public --project-name haven-and-vows --branch main
         env:
