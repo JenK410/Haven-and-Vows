@@ -15,6 +15,8 @@
   let selectedProject = null;
   let purchaseProduct = null;
   let onboardingProject = null;
+  let activeWorkspaceProject = null;
+  let pricingIsInitial = true;
 
   const say = (message, isError = false) => {
     status.textContent = message;
@@ -79,16 +81,21 @@
     const incompleteProject = projects.find((project) => (!preferredProjectId || project.id === preferredProjectId) && !project.pricing_onboarding_completed_at && ['active', 'setup'].includes(project.access_state));
     if (incompleteProject) {
       onboardingProject = incompleteProject;
+      activeWorkspaceProject = incompleteProject;
+      pricingIsInitial = true;
       projectList.hidden = true;
       projectForm.hidden = true;
       document.getElementById('onboarding-pricing').hidden = false;
       status.hidden = false;
       say('Your wedding details are saved. Review the planning options below, then choose how you would like to begin.');
-      window.renderPortalOnboardingPricing?.(client);
+      document.getElementById('onboarding-start-free').textContent = 'Continue with The Beginning · Free';
+      window.renderPortalOnboardingPricing?.(false);
       document.getElementById('onboarding-pricing').scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
     if (projects.length === 1 && ['active', 'read_only', 'setup'].includes(projects[0].access_state)) {
+      activeWorkspaceProject = projects[0];
+      pricingIsInitial = false;
       window.initWeddingWorkspace(client, session, projects[0]);
       return;
     }
@@ -118,7 +125,11 @@
       if (project.access_state === 'active' || project.access_state === 'read_only' || project.access_state === 'setup') {
         const openButton = addText(card, 'button', project.access_state === 'setup' ? 'Open Starter workspace' : 'Open planning workspace', 'button');
         openButton.type = 'button';
-        openButton.addEventListener('click', () => window.initWeddingWorkspace(client, currentSession, project));
+        openButton.addEventListener('click', () => {
+          activeWorkspaceProject = project;
+          pricingIsInitial = false;
+          window.initWeddingWorkspace(client, currentSession, project);
+        });
       }
       projectList.append(card);
     });
@@ -147,6 +158,17 @@
   };
   document.getElementById('onboarding-start-free').addEventListener('click', async () => {
     if (!onboardingProject || !currentSession) return;
+    if (!pricingIsInitial) {
+      const project = onboardingProject;
+      onboardingProject = null;
+      document.getElementById('onboarding-pricing').hidden = true;
+      status.hidden = true;
+      document.getElementById('onboarding-start-free').disabled = false;
+      document.getElementById('onboarding-start-free').textContent = 'Continue with The Beginning · Free';
+      activeWorkspaceProject = project;
+      window.initWeddingWorkspace(client, currentSession, project);
+      return;
+    }
     const button = document.getElementById('onboarding-start-free');
     button.disabled = true;
     say('Opening your free planning space…');
@@ -160,6 +182,19 @@
     }
     onboardingProject = null;
     await showWorkspace(currentSession);
+  });
+  document.getElementById('workspace-packages').addEventListener('click', () => {
+    if (!activeWorkspaceProject) return;
+    onboardingProject = activeWorkspaceProject;
+    pricingIsInitial = false;
+    document.getElementById('wedding-workspace').hidden = true;
+    document.getElementById('onboarding-pricing').hidden = false;
+    document.getElementById('onboarding-start-free').disabled = false;
+    document.getElementById('onboarding-start-free').textContent = 'Back to your planning space';
+    status.hidden = false;
+    say('Review packages, service pricing, and add-ons. Add-on requests are quoted in writing; nothing is purchased from this page.');
+    window.renderPortalOnboardingPricing?.(true);
+    document.getElementById('onboarding-pricing').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   document.getElementById('onboarding-pricing').addEventListener('pricing-onboarding:purchase', () => {
     if (onboardingProject) void window.beginPortalPurchase(onboardingProject);
@@ -327,5 +362,6 @@
     document.getElementById('onboarding-pricing').hidden = true;
     document.getElementById('portal-purchase').hidden = true;
     selectedProject = null;
+    activeWorkspaceProject = null;
   });
 })();

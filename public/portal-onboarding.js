@@ -45,8 +45,14 @@
     row.append(copy, price, inquiryLink(kind === 'addon' ? 'Request add-on' : 'Ask about this service', item.title));
     return row;
   };
-  const render = async () => {
+  const render = async (isReturning = false) => {
     const status = document.getElementById('onboarding-pricing-status');
+    const title = document.getElementById('onboarding-heading');
+    const intro = document.querySelector('.onboarding-heading > p');
+    title.textContent = isReturning ? 'Explore packages and additional options.' : 'Review every option before you begin.';
+    intro.textContent = isReturning
+      ? 'Compare planning tiers, professional services, special occasions, and add-ons at any time. Any service purchase is confirmed separately through written scope and secure checkout.'
+      : 'Your wedding details are saved. Compare the free planner, one-time portal licenses, professional services, special occasions, and add-ons now. Nothing is purchased automatically.';
     const digital = document.getElementById('onboarding-digital');
     const professional = document.getElementById('onboarding-professional');
     const occasions = document.getElementById('onboarding-occasions');
@@ -55,7 +61,7 @@
     const freeAction = document.createElement('button');
     freeAction.type = 'button';
     freeAction.className = 'button onboarding-card-button';
-    freeAction.textContent = 'Choose The Beginning · Free';
+    freeAction.textContent = isReturning ? 'Back to your planning space' : 'Choose The Beginning · Free';
     freeAction.addEventListener('click', () => document.getElementById('onboarding-start-free').click());
     makeCard(digital, {
       name: 'The Beginning', price: 'Free',
