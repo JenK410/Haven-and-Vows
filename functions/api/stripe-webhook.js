@@ -60,7 +60,7 @@ export async function onRequestPost({ request, env }) {
 async function callRpc(env, functionName, body) {
   const result = await fetch(`${env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${functionName}`, {
     method: 'POST',
-    headers: { apikey: env.SUPABASE_SECRET_KEY, Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`, 'Content-Type': 'application/json' },
+    headers: { apikey: env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
   });
   if (!result.ok) return response({ error: 'Payment event could not be applied.' }, 500);

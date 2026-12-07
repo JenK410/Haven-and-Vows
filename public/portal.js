@@ -65,13 +65,13 @@
     say('Loading your wedding projects…');
     status.hidden = false;
     const { data: projects, error } = await client.from('wedding_projects')
-      .select('id,display_name,partner_one_name,partner_two_name,wedding_date,access_state,access_expires_at')
+      .select('id,display_name,partner_one_name,partner_two_name,wedding_date,access_state,access_expires_at,plan_tier,ceremony_approach,currency_code,estimated_guest_count,estimated_budget,city,region,wedding_type,planning_stage,timezone')
       .order('created_at', { ascending: false });
     if (error) {
       say(`Could not load your projects: ${error.message}`, true);
       return;
     }
-    if (projects.length === 1 && ['active', 'read_only'].includes(projects[0].access_state)) {
+    if (projects.length === 1 && ['active', 'read_only', 'setup'].includes(projects[0].access_state)) {
       window.initWeddingWorkspace(client, session, projects[0]);
       return;
     }
@@ -91,26 +91,17 @@
       if (names && names !== title) addText(card, 'p', names);
       addText(card, 'p', project.wedding_date ? new Date(`${project.wedding_date}T12:00:00`).toLocaleDateString() : 'Date not set');
       const stateText = project.access_state === 'active'
-        ? 'Your licensed workspace is active.'
+        ? 'Your Complete workspace is active.'
         : project.access_state === 'read_only'
           ? 'This project is available as a read-only archive.'
           : project.access_state === 'suspended'
             ? 'This project is currently unavailable. Contact support for help.'
-            : 'Wedding details saved. Planning tools become available after portal access is activated.';
+            : 'Free Starter workspace · basic checklist, budget, and guest list.';
       addText(card, 'p', stateText, 'note');
-      if (project.access_state === 'active' || project.access_state === 'read_only') {
-        const openButton = addText(card, 'button', 'Open planning workspace', 'button');
+      if (project.access_state === 'active' || project.access_state === 'read_only' || project.access_state === 'setup') {
+        const openButton = addText(card, 'button', project.access_state === 'setup' ? 'Open Starter workspace' : 'Open planning workspace', 'button');
         openButton.type = 'button';
         openButton.addEventListener('click', () => window.initWeddingWorkspace(client, currentSession, project));
-      } else if (project.access_state === 'setup') {
-        const selectButton = addText(card, 'button', 'Select this wedding', 'button');
-        selectButton.type = 'button';
-        selectButton.addEventListener('click', async () => {
-          selectedProject = project;
-          await loadPurchaseProduct();
-          if (purchaseProduct) showPurchase();
-          else say('Portal checkout is being prepared. Your saved wedding details are safe, but the purchase is not available yet.');
-        });
       }
       projectList.append(card);
     });
@@ -130,6 +121,12 @@
     termsCheck.checked = false;
     purchaseButton.disabled = true;
     purchasePanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  window.beginPortalPurchase = async (project) => {
+    selectedProject = project;
+    await loadPurchaseProduct();
+    if (purchaseProduct) showPurchase();
+    else say('The Complete license is not available for purchase yet. Your Starter workspace remains available.');
   };
   termsCheck.addEventListener('change', () => { purchaseButton.disabled = !termsCheck.checked; });
   purchaseButton.addEventListener('click', async () => {
@@ -251,17 +248,29 @@
     if (!projectForm.reportValidity()) return;
     const fields = new FormData(projectForm);
     say('Saving your wedding details…');
-    const { error } = await client.rpc('create_wedding_project', {
+    const { data: weddingId, error } = await client.rpc('create_wedding_project', {
       partner_one: fields.get('partner_one'),
       partner_two: fields.get('partner_two'),
       event_date: fields.get('wedding_date') || null,
       display_title: fields.get('display_name') || null,
-      project_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+      project_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      ceremony_style: fields.get('ceremony_approach') || 'undecided'
     });
     if (error) say(error.message, true);
     else {
+      const extra = await client.from('wedding_projects').update({
+        wedding_type: fields.get('wedding_type') || 'wedding',
+        city: fields.get('city') || null,
+        region: fields.get('region') || null,
+        estimated_guest_count: fields.get('estimated_guest_count') ? Number(fields.get('estimated_guest_count')) : null,
+        estimated_budget: fields.get('estimated_budget') ? Number(fields.get('estimated_budget')) : null,
+        currency_code: fields.get('currency_code') || 'USD',
+        planning_stage: fields.get('planning_stage') || 'just_started',
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+      }).eq('id', weddingId);
+      if (extra.error) { say(`Wedding created, but some details could not be saved: ${extra.error.message}`, true); return; }
       projectForm.reset();
-      say('Wedding details saved.');
+      say('Your Starter workspace is ready.');
       const { data } = await client.auth.getSession();
       if (data.session) await showWorkspace(data.session);
     }

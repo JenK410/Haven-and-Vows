@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "build": "esbuild src/portal-client-entry.js --bundle --minify --format=iife --target=es2020 --outfile=public/assets/supabase-client.js",
+    "test": "node --test tests/public-wedding.test.mjs",
     "pages:dev": "npm run build && wrangler pages dev public",
     "pages:deploy": "npm run build && wrangler pages deploy public --project-name haven-and-vows"
   },

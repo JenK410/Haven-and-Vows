@@ -25,6 +25,8 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm ci
+      - name: Test public wedding and RSVP routes
+        run: npm test
       - name: Build the local Supabase client
         run: npm run build
       - name: Deploy to Cloudflare Pages

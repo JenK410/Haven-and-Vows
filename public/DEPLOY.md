@@ -8,4 +8,4 @@ Use the updated `outputs/haven-vows-prelaunch.zip`. Its archive root contains `i
 
 ## Full portal/payment deployment
 
-The static ZIP only deploys public assets. To run Supabase-backed accounts and Stripe Checkout, deploy from the source package with Wrangler so Cloudflare bundles `functions/api/`. Follow the root README and `LAUNCH-READINESS.md` for credentials, database migrations and webhook configuration. A static upload alone does not activate checkout.
+The static ZIP only deploys public assets. To run Supabase-backed accounts, wedding websites, guest RSVP links, and Stripe Checkout, deploy from the source package with Wrangler so Cloudflare bundles `functions/`. Apply the migrations and pass the Supabase RLS tests before publishing the client code; the Starter, website, seating, and RSVP features require the new schema. Follow the root README and `LAUNCH-READINESS.md` for credentials and webhook setup. A static upload alone does not activate these functions.
