@@ -10,7 +10,7 @@ The schema is versioned in `migrations/`. The database suite is `tests/rls_works
 4. Run `supabase test db` to execute the pgTAP RLS suite.
 5. Before changing production, review the migration diff, apply to a separate Supabase staging project, and run the database and application-level cross-account tests there.
 
-This workspace currently has neither the Supabase CLI nor Docker, so the local migration reset and pgTAP suite have **not** been run here. The linked production project (`zsdrfksxiuysassppwip`) has the initial schema and migrations through `202612070009_complete_intro_price_window` applied. These were applied directly to the linked Supabase project. Reconcile CLI migration history before using `supabase db push`; Supabase tracks applied migrations separately in `supabase_migrations.schema_migrations`.
+This workspace currently has neither the Supabase CLI nor Docker, so the local migration reset and pgTAP suite have **not** been run here. The linked production project (`zsdrfksxiuysassppwip`) has the initial schema and migrations through `202612070010_wedding_pricing_onboarding` applied. These were applied directly to the linked Supabase project. Reconcile CLI migration history before using `supabase db push`; Supabase tracks applied migrations separately in `supabase_migrations.schema_migrations`.
 
 ## Configure the managed project
 

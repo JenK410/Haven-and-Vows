@@ -14,6 +14,7 @@
   let currentSession = null;
   let selectedProject = null;
   let purchaseProduct = null;
+  let onboardingProject = null;
 
   const say = (message, isError = false) => {
     status.textContent = message;
@@ -55,20 +56,36 @@
   });
   document.querySelectorAll('[data-back-signin]').forEach((button) => button.addEventListener('click', () => showAuthMode('signin')));
 
-  const showWorkspace = async (session) => {
+  const showWorkspace = async (session, preferredProjectId = null) => {
     authPanel.hidden = true;
     accountPanel.hidden = false;
     status.hidden = true;
     document.getElementById('account-email').textContent = session.user.email || '';
     currentSession = session;
     projectList.replaceChildren();
+    projectList.hidden = false;
+    document.getElementById('wedding-workspace').hidden = true;
+    document.getElementById('onboarding-pricing').hidden = true;
+    projectForm.hidden = true;
     say('Loading your wedding projects…');
     status.hidden = false;
     const { data: projects, error } = await client.from('wedding_projects')
-      .select('id,display_name,partner_one_name,partner_two_name,wedding_date,access_state,access_expires_at,plan_tier,ceremony_approach,currency_code,estimated_guest_count,estimated_budget,city,region,wedding_type,planning_stage,timezone')
+      .select('id,display_name,partner_one_name,partner_two_name,wedding_date,access_state,access_expires_at,plan_tier,ceremony_approach,currency_code,estimated_guest_count,estimated_budget,city,region,wedding_type,planning_stage,timezone,pricing_onboarding_completed_at')
       .order('created_at', { ascending: false });
     if (error) {
       say(`Could not load your projects: ${error.message}`, true);
+      return;
+    }
+    const incompleteProject = projects.find((project) => (!preferredProjectId || project.id === preferredProjectId) && !project.pricing_onboarding_completed_at && ['active', 'setup'].includes(project.access_state));
+    if (incompleteProject) {
+      onboardingProject = incompleteProject;
+      projectList.hidden = true;
+      projectForm.hidden = true;
+      document.getElementById('onboarding-pricing').hidden = false;
+      status.hidden = false;
+      say('Your wedding details are saved. Review the planning options below, then choose how you would like to begin.');
+      window.renderPortalOnboardingPricing?.(client);
+      document.getElementById('onboarding-pricing').scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
     if (projects.length === 1 && ['active', 'read_only', 'setup'].includes(projects[0].access_state)) {
@@ -128,6 +145,25 @@
     if (purchaseProduct) showPurchase();
     else say('The Complete license is not available for purchase yet. Your Starter workspace remains available.');
   };
+  document.getElementById('onboarding-start-free').addEventListener('click', async () => {
+    if (!onboardingProject || !currentSession) return;
+    const button = document.getElementById('onboarding-start-free');
+    button.disabled = true;
+    say('Opening your free planning space…');
+    const { error } = await client.from('wedding_projects')
+      .update({ pricing_onboarding_completed_at: new Date().toISOString() })
+      .eq('id', onboardingProject.id);
+    if (error) {
+      say('Your choice could not be saved. Please try again. ' + error.message, true);
+      button.disabled = false;
+      return;
+    }
+    onboardingProject = null;
+    await showWorkspace(currentSession);
+  });
+  document.getElementById('onboarding-pricing').addEventListener('pricing-onboarding:purchase', () => {
+    if (onboardingProject) void window.beginPortalPurchase(onboardingProject);
+  });
   termsCheck.addEventListener('change', () => { purchaseButton.disabled = !termsCheck.checked; });
   purchaseButton.addEventListener('click', async () => {
     if (!termsCheck.checked || !currentSession || !selectedProject) return;
@@ -276,7 +312,7 @@
       projectForm.reset();
       say('Your Starter workspace is ready.');
       const { data } = await client.auth.getSession();
-      if (data.session) await showWorkspace(data.session);
+      if (data.session) await showWorkspace(data.session, weddingId);
     }
   });
 
@@ -288,6 +324,7 @@
   document.getElementById('workspace-back').addEventListener('click', () => {
     document.getElementById('wedding-workspace').hidden = true;
     projectList.hidden = false;
+    document.getElementById('onboarding-pricing').hidden = true;
     document.getElementById('portal-purchase').hidden = true;
     selectedProject = null;
   });
