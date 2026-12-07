@@ -65,13 +65,21 @@ export async function onRequestPost({ request, env }) {
   if (project.access_state !== 'setup') return json({ error: 'This project is not eligible for purchase.' }, 409);
 
   const productResponse = await supabaseRequest(env,
-    '/rest/v1/portal_products?product_key=eq.complete-wedding-planning-portal&product_kind=eq.portal_license&billing_type=eq.one_time&is_published=eq.true&select=id,name,description,price_amount,currency_code,terms_url,terms_version');
+    '/rest/v1/portal_products?product_key=eq.complete-wedding-planning-portal&product_kind=eq.portal_license&billing_type=eq.one_time&is_published=eq.true&select=id,name,description,price_amount,regular_price_amount,promotional_price_amount,promotion_enabled,promotion_starts_at,promotion_ends_at,currency_code,terms_url,terms_version,included_features');
   if (!productResponse.ok) return json({ error: 'Could not load the portal product.' }, 502);
   const products = await productResponse.json();
   const product = products[0];
   if (!product || !product.terms_url || !product.terms_version) return json({ error: 'Portal purchase is not open yet.' }, 409);
-  const cents = Math.round(Number(product.price_amount) * 100);
+  const now = Date.now();
+  const promotionActive = product.promotion_enabled
+    && (!product.promotion_starts_at || new Date(product.promotion_starts_at).getTime() <= now)
+    && (!product.promotion_ends_at || new Date(product.promotion_ends_at).getTime() >= now);
+  const effectivePrice = Number(promotionActive ? product.promotional_price_amount : product.regular_price_amount);
+  const cents = Math.round(effectivePrice * 100);
   if (!Number.isSafeInteger(cents) || cents < 50 || cents > 99999999) return json({ error: 'The portal price is not configured correctly.' }, 503);
+  if (!Number.isFinite(Number(input.quotedPrice)) || Math.round(Number(input.quotedPrice) * 100) !== cents) {
+    return json({ error: 'The package price changed. Review the current price and accept the terms again.' }, 409);
+  }
 
   const idempotencyKey = `${user.id}:${input.requestId}`;
   const existingResponse = await supabaseRequest(env,
@@ -96,13 +104,28 @@ export async function onRequestPost({ request, env }) {
         product_id: product.id,
         product_name: product.name,
         status: 'pending',
-        amount: product.price_amount,
+        amount: effectivePrice,
         currency_code: product.currency_code,
         payment_provider: 'stripe',
         request_idempotency_key: idempotencyKey,
         terms_accepted_at: new Date().toISOString(),
         terms_version: product.terms_version,
-        terms_url_snapshot: product.terms_url
+        terms_url_snapshot: product.terms_url,
+        purchase_snapshot: {
+          package_name: product.name,
+          price: effectivePrice,
+          currency: product.currency_code,
+          included_features: Array.isArray(product.included_features) ? product.included_features : [],
+          purchase_date: new Date().toISOString(),
+          license_terms: {
+            url: product.terms_url,
+            version: product.terms_version,
+            interactive_access_days_after_event: 90,
+            read_only_archive_after_interactive_access: true,
+            data_deleted_at_expiry: false
+          },
+          applicable_add_ons: []
+        }
       }]
     });
     if (insertResponse.ok) {

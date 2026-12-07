@@ -114,7 +114,7 @@
     if (!purchaseProduct || !selectedProject) return;
     document.getElementById('purchase-name').textContent = purchaseProduct.name;
     document.getElementById('purchase-description').textContent = purchaseProduct.description;
-    document.getElementById('purchase-price').textContent = new Intl.NumberFormat(undefined, { style: 'currency', currency: purchaseProduct.currency_code }).format(Number(purchaseProduct.price_amount));
+    document.getElementById('purchase-price').textContent = new Intl.NumberFormat(undefined, { style: 'currency', currency: purchaseProduct.currency_code }).format(Number(purchaseProduct.effective_price_amount));
     const terms = document.getElementById('purchase-terms-link');
     terms.href = purchaseProduct.terms_url;
     purchasePanel.hidden = false;
@@ -138,7 +138,7 @@
       const result = await fetch('/api/create-checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${currentSession.access_token}` },
-        body: JSON.stringify({ weddingId: selectedProject.id, requestId: crypto.randomUUID(), termsAccepted: true })
+        body: JSON.stringify({ weddingId: selectedProject.id, requestId: crypto.randomUUID(), termsAccepted: true, quotedPrice: Number(purchaseProduct.effective_price_amount) })
       });
       const data = await result.json();
       if (!result.ok || !data.url) throw new Error(data.error || 'Checkout could not be started.');
@@ -151,9 +151,13 @@
   });
   const loadPurchaseProduct = async () => {
     const { data, error } = await client.from('portal_products')
-      .select('name,description,price_amount,currency_code,terms_url,terms_version')
+      .select('name,description,price_amount,regular_price_amount,promotional_price_amount,promotion_enabled,promotion_starts_at,promotion_ends_at,currency_code,terms_url,terms_version')
       .eq('product_key', 'complete-wedding-planning-portal').eq('is_published', true).maybeSingle();
-    if (!error && data?.terms_url && data?.terms_version) purchaseProduct = data;
+    if (!error && data?.terms_url && data?.terms_version) {
+      const now=Date.now();
+      const promotionActive=data.promotion_enabled&&(!data.promotion_starts_at||new Date(data.promotion_starts_at).getTime()<=now)&&(!data.promotion_ends_at||new Date(data.promotion_ends_at).getTime()>=now);
+      purchaseProduct={...data,effective_price_amount:promotionActive?data.promotional_price_amount:data.regular_price_amount};
+    }
   };
   const checkoutState = new URLSearchParams(location.search).get('checkout');
   if (checkoutState === 'success') say('Payment received. Your license will activate after secure payment confirmation. Refresh this page in a few moments.');

@@ -1,2 +1,5 @@
 /portal /client-portal/ 301
 /packages /packages/ 301
+/admin /admin/ 301
+/proposal /proposal/ 301
+/proposal/success /proposal/success/ 301

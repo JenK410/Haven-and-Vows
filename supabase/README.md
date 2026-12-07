@@ -10,7 +10,7 @@ The schema is versioned in `migrations/`. The database suite is `tests/rls_works
 4. Run `supabase test db` to execute the pgTAP RLS suite.
 5. Before changing production, review the migration diff, apply to a separate Supabase staging project, and run the database and application-level cross-account tests there.
 
-This workspace currently has neither the Supabase CLI nor Docker, so the local migration reset and pgTAP suite have **not** been run here. The production project was provisioned through the Supabase Dashboard SQL editor: the initial schema and Starter/pricing migration were applied, the website-publication, invitation-token, and seating-plan tables were verified, and the proposed product is present at $99 with `is_published=false`. Because these migrations were applied manually, reconcile CLI migration history before using `supabase db push`; Supabase tracks applied migrations separately in `supabase_migrations.schema_migrations`.
+This workspace currently has neither the Supabase CLI nor Docker, so the local migration reset and pgTAP suite have **not** been run here. The linked production project (`zsdrfksxiuysassppwip`) has the initial schema and migrations through `202612070009_complete_intro_price_window` applied. These were applied directly to the linked Supabase project. Reconcile CLI migration history before using `supabase db push`; Supabase tracks applied migrations separately in `supabase_migrations.schema_migrations`.
 
 ## Configure the managed project
 
@@ -45,6 +45,6 @@ Do not expose or grant write access to `private.admin_users` through the browser
 - RSVP invitation tokens are random bearer secrets; only SHA-256 hashes are stored in the database. Anonymous users cannot select token rows or call the write RPC. The Cloudflare function hashes the submitted token and calls the RPC using the server secret. A token is bound to one guest and cannot be used to edit another guest's response.
 - Private file paths must begin with the project UUID, such as `<wedding-uuid>/<user-uuid>/<random-file-id>`. The private bucket limits files to PDF/JPEG/PNG/WebP and 25 MiB; malware scanning and a user-facing upload workflow are still required before launch.
 
-The production database schema is present, but the database RLS suite has not been run and the end-to-end customer purchase flow remains gated. Do not represent the Complete paid portal as ready for sale until RLS tests pass, approved purchase terms are in place, Stripe checkout/webhook are verified, and the product is intentionally published.
+The production database RLS suite has not been run. The Complete paid portal remains unpublished because approved purchase terms and feature readiness have not been configured; Concierge also remains unpublished pending its consultation terms and dedicated purchase flow. Do not represent either product as available for purchase until its terms and feature/service readiness are confirmed.
 
 The application-level Cloudflare route checks can be run with `npm test`. The database RLS suite remains `supabase test db` and requires the Supabase CLI and local Docker services.

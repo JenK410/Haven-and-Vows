@@ -36,6 +36,15 @@ export async function onRequestPost({ request, env }) {
   let rpc;
   if (['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
     if (session.payment_status !== 'paid') return response({ received: true, pending: true });
+    const proposalId = session.metadata?.service_proposal_id;
+    if (proposalId) {
+      if (session.mode !== 'payment' || !Number.isSafeInteger(session.amount_total) || !session.currency) return response({ error: 'Invalid paid proposal checkout data.' }, 400);
+      return await callRpc(env, 'record_service_proposal_payment', {
+        p_event_id: event.id, p_event_type: event.type, p_proposal_id: proposalId, p_session_id: session.id,
+        p_amount_total: session.amount_total, p_currency: session.currency,
+        p_payment_intent_id: typeof session.payment_intent === 'string' ? session.payment_intent : null
+      });
+    }
     const orderId = session.metadata?.order_id;
     if (!orderId || session.mode !== 'payment' || !Number.isSafeInteger(session.amount_total) || !session.currency) return response({ error: 'Invalid paid checkout data.' }, 400);
     rpc = 'activate_portal_order';
@@ -47,11 +56,26 @@ export async function onRequestPost({ request, env }) {
     return await callRpc(env, rpc, rpcBody);
   }
   if (event.type === 'checkout.session.expired' || event.type === 'checkout.session.async_payment_failed') {
+    const proposalId = session.metadata?.service_proposal_id;
+    if (proposalId) {
+      return await callRpc(env, 'clear_service_proposal_checkout', { p_proposal_id: proposalId, p_session_id: session.id });
+    }
     const orderId = session.metadata?.order_id;
     if (!orderId) return response({ error: 'Checkout order is missing.' }, 400);
     return await callRpc(env, 'close_portal_checkout', {
       p_event_id: event.id, p_event_type: event.type, p_session_id: session.id,
       p_order_id: orderId, p_new_status: event.type === 'checkout.session.expired' ? 'cancelled' : 'failed'
+    });
+  }
+  if (event.type === 'refund.updated') {
+    const refund = session;
+    const orderId = refund.metadata?.order_id || null;
+    const proposalId = refund.metadata?.service_proposal_id || null;
+    if (!refund.payment_intent || !Number.isSafeInteger(refund.amount) || !refund.status || (!orderId && !proposalId)) return response({ error: 'Refund event is missing its purchase reference.' }, 400);
+    return await callRpc(env, 'record_service_refund', {
+      p_event_id: event.id, p_event_type: event.type, p_refund_id: refund.id,
+      p_payment_intent_id: refund.payment_intent, p_amount_total: refund.amount,
+      p_refund_status: refund.status, p_order_id: orderId, p_proposal_id: proposalId
     });
   }
   return response({ received: true, ignored: true });
