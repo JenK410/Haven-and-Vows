@@ -103,6 +103,7 @@ export async function onRequest({request,env,params}){
     arrival.name='Guest Arrival';arrival.title='Guest arrival · January 1';
     arrival.description='Guests arrive gradually from 8–11 AM, with parking assistance and a welcome guide for the day.';
     arrival.sections=[...vision.sections,...timeline.sections.filter(s=>s.heading==='Welcome & gentle day guide').map(s=>({...s,items:s.items.filter(t=>!t.includes('January 2'))})) ,...arrival.sections];
+    arrival.sections.push({heading:'Guest community',items:['The celebration will welcome a mostly Mexican guest community, with some white and Black guests. The planned maximum is 44 people, including the couple and children.']});
     const night=chapters.find(c=>c.name==='Overnight Accommodations');
     const morning=night.sections.filter(s=>s.heading==='January 2 · The Morning After');
     night.sections=night.sections.filter(s=>s.heading!=='January 2 · The Morning After');
