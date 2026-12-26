@@ -91,6 +91,10 @@ export async function onRequest({request,env,params}){
     const chapters=guestChapters.map(([name,title,description])=>{
      const source=seed.chapters.find(c=>c.name===name);
      const sections=(source?.details||[]).filter(s=>publicSections[name]?.includes(s.heading)).map(s=>({heading:s.heading,items:s.items.filter(item=>typeof item==='string'&&!privateText.test(item))})).filter(s=>s.items.length);
+     if(name==='Dinner'){
+      const proteins=sections.find(s=>s.heading==='Proteins');
+      if(proteins&&!proteins.items.some(t=>/lamb chops/i.test(t)))proteins.items.splice(1,0,'Rosemary-garlic lamb chops.');
+     }
      return {name,title,description,sections,visuals:(images[name]||[]).flatMap(n=>{
       const v=seed.visuals.find(v=>v.image==='image-'+n);return v?[{title:v.image==='image-41'?'':v.title,caption:v.image==='image-41'?'':v.caption,image:v.image}]:[];
      })};
