@@ -17,6 +17,17 @@ body.haven-book-open{background:#e5f0e9;color:#30473a}
 .wb-guest h1{font:normal clamp(38px,6vw,80px)/1.1 Georgia;margin:12px 0}
 .wb-guest-intro,.wb-guest-chapter>p:not(.wb-kicker){font:clamp(17px,2vw,22px)/1.65 Georgia;max-width:850px}
 .wb-guest-layout{display:grid;grid-template-columns:minmax(170px,240px) minmax(0,1fr);gap:clamp(20px,4vw,60px);margin-top:32px}
+.wb-book-sidebar{align-self:start;position:sticky;top:16px}
+.wb-book-sidebar>button{width:100%;margin-bottom:18px}
+.wb-book-sidebar>button[aria-current=page]{background:#41684e;color:#fff}
+.wb-chapter-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:18px;margin-top:24px}
+.wb-chapter-card{display:flex;flex-direction:column;overflow:hidden;padding:0!important;background:#f7fbf8!important;color:#30473a!important}
+.wb-card-image{display:block;width:100%;aspect-ratio:4/3;background:#e0ece3}
+.wb-card-image img{width:100%;height:100%;object-fit:cover;display:block}
+.wb-card-copy{display:flex;flex-direction:column;gap:8px;padding:16px}
+.wb-card-copy small{font:600 10px Arial;letter-spacing:.15em}
+.wb-card-copy strong{font:normal 25px Georgia}
+.wb-card-copy span{font:14px/1.5 Arial}
 .wb-guest-layout nav{display:flex;flex-direction:column;gap:6px}
 .wb-guest-layout button{cursor:pointer;border:1px solid #b7cbbd;background:#f7fbf8;color:#30473a;padding:12px;text-align:left;font:15px Arial}
 .wb-guest-layout button[aria-current=page]{background:#41684e;color:white}
@@ -36,4 +47,4 @@ body.haven-book-open{background:#e5f0e9;color:#30473a}
 .wb-image-dialog img{display:block;max-width:90vw;max-height:80vh;object-fit:contain}
 .wb-image-dialog button{display:block;margin:0 0 10px auto}
 .wb-image-dialog::backdrop{background:#20382bcc}
-@media(max-width:700px){.wb-guest-layout{grid-template-columns:1fr}.wb-guest-layout nav{flex-direction:row;overflow-x:auto;padding-bottom:8px}.wb-guest-layout nav button{white-space:nowrap}}
+@media(max-width:700px){.wb-guest-layout{grid-template-columns:1fr}.wb-book-sidebar{position:static}.wb-guest-layout nav{flex-direction:row;overflow-x:auto;padding-bottom:8px}.wb-guest-layout nav button{white-space:nowrap}}

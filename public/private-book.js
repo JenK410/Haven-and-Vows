@@ -32,11 +32,27 @@
  }
  async function overview(run){
   const data=await (await request('/api/wedding-book/overview')).json();if(run!==active)return;
-  panel.innerHTML='<div class="haven-book-toolbar"><span>Haven &amp; Vows · Guest wedding book</span><button type="button" data-close>Close book ×</button></div><section class="wb-guest"><p class="wb-kicker">GUEST WEDDING COLLECTION</p><h1>Arturo &amp; Jennifer</h1><p class="wb-guest-intro">Follow the celebration from guest arrival through the morning-after breakfast.</p><div class="wb-guest-layout"><nav aria-label="Book chapters"></nav><article class="wb-guest-chapter"></article></div></section>';
+  panel.innerHTML='<div class="haven-book-toolbar"><span>Haven &amp; Vows · Guest wedding book</span><button type="button" data-close>Close book ×</button></div><section class="wb-guest"><p class="wb-kicker">THE WEDDING BOOK · JANUARY 1, 2031</p><h1>Arturo &amp; Jennifer</h1><p class="wb-guest-intro">Follow the celebration from guest arrival through the morning-after breakfast.</p><div class="wb-guest-layout"><aside class="wb-book-sidebar"><button type="button" data-overview>Book overview</button><p class="wb-kicker">CHAPTERS</p><nav aria-label="Book chapters"></nav></aside><article class="wb-guest-chapter"></article></div></section>';
   panel.querySelector('[data-close]').onclick=close;
   const nav=panel.querySelector('nav'),page=panel.querySelector('.wb-guest-chapter');
+  function cover(){
+   nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current','false'));
+   panel.querySelector('[data-overview]').setAttribute('aria-current','page');
+   page.innerHTML='<p class="wb-kicker">THE WEDDING BOOK</p><h2>Inside the celebration</h2><div class="wb-chapter-cards"></div>';
+   const cards=page.querySelector('.wb-chapter-cards');
+   data.chapters.forEach((c,i)=>{
+    const card=document.createElement('button');card.type='button';card.className='wb-chapter-card';
+    card.innerHTML='<span class="wb-card-image"></span><span class="wb-card-copy"><small>CHAPTER '+String(i+1).padStart(2,'0')+'</small><strong>'+esc(c.name)+'</strong><span>'+esc(c.description)+'</span></span>';
+    card.onclick=()=>{chapter(i);page.scrollIntoView({behavior:'smooth',block:'start'})};cards.append(card);
+    const v=c.visuals[0];if(v){const src='/api/wedding-book/'+v.image;
+     if(!blobs.has(src))blobs.set(src,request(src).then(r=>r.blob()).then(b=>URL.createObjectURL(b)));
+     blobs.get(src).then(url=>{if(!card.isConnected)return;const img=document.createElement('img');img.src=url;img.alt='';card.querySelector('.wb-card-image').append(img)}).catch(()=>blobs.delete(src));
+    }
+   });
+  }
   function chapter(i){
    const c=data.chapters[i];if(!c)return;
+   panel.querySelector('[data-overview]').setAttribute('aria-current','false');
    nav.querySelectorAll('button').forEach((b,j)=>{b.setAttribute('aria-current',j===i?'page':'false')});
    page.innerHTML='<p class="wb-kicker">CHAPTER '+String(i+1).padStart(2,'0')+'</p><h2>'+esc(c.title)+'</h2><p>'+esc(c.description)+'</p><div class="wb-guest-gallery">'+c.visuals.map(v=>'<figure><img loading="lazy" alt="'+esc(v.title||'Wedding illustration')+'">'+(v.title||v.caption?'<figcaption><strong>'+esc(v.title)+'</strong><br>'+esc(v.caption)+'</figcaption>':'')+'</figure>').join('')+'</div><div class="wb-guest-controls"><button data-prev '+(i===0?'disabled':'')+'>Previous</button><button data-next '+(i===data.chapters.length-1?'disabled':'')+'>Next chapter</button></div>';
    const gallery=page.querySelector('.wb-guest-gallery');
@@ -60,7 +76,8 @@
    page.querySelector('[data-next]').onclick=()=>go(i+1);
   }
   data.chapters.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=String(i+1).padStart(2,'0')+' · '+c.name;b.onclick=()=>{chapter(i);page.scrollIntoView({behavior:'smooth',block:'start'})};nav.append(b)});
-  chapter(0);
+  panel.querySelector('[data-overview]').onclick=()=>{cover();page.scrollIntoView({behavior:'smooth',block:'start'})};
+  cover();
  }
  async function mount(run){
   const [css,mod]=await Promise.all([request('/api/wedding-book/planner-css'),request('/api/wedding-book/planner-module')]);
