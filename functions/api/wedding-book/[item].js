@@ -60,13 +60,35 @@ export async function onRequest({request,env,params}){
    if(request.method!=='GET')return json({error:'Full book access required.'},403);
    const seed=JSON.parse(new TextDecoder().decode(await unseal(env,'contents')));
    if(name==='overview'){
-    const chapters=guestChapters.map(([name,title,description,titles])=>({name,title,description,visuals:titles.flatMap(t=>{
-     const v=seed.visuals.find(v=>v.title===t);return v?[{title:v.title,caption:v.caption,image:v.image}]:[];
-    })}));
+    const publicSections={
+     'Vision':['The foundation'],
+     'Estate':['Property relationships','Weather-ready pavilion','Hosted Estate Day amenities'],
+     'Overnight Accommodations':['January 2 · The Morning After'],
+     'Timeline':['Morning & afternoon','Ceremony to midnight','Welcome & gentle day guide'],
+     'Breakfast':['Glass pavilion · Healthy, high-protein luxury','French toast & waffle toppings','Aries Alchemy cold brew bar','Fresh juice bar','Arrival + breakfast window'],
+     'Lunch':['Estate Day lunch · Casual, no formal seating','Toppings','Drinks','Estate Day lunch service'],
+     'Snacks':['Three stations'],
+     'Ceremony':['Everyone comes together','Entrances, vows & the kiss','Exact seating geometry','Weather backup · same couch ceremony'],
+     'Intermission':['Approximately one hour'],
+     'Reception':['The reveal & rhythm','Layout','Decor','Frosted bouquet lockbox','Music anchors','Guest thank-you gifts · separate from Memory Suite'],
+     'Dinner':['Proteins','Sides & bread'],
+     'Cake':['Modern romantic storytelling','Seamless tier separation'],
+     'Drinks':['Completely alcohol-free','Signature reception drinks · zero proof'],
+     'Children':['Approximately ages 0–12','Open-air pavilion boundaries'],
+     'Teens':['Approximately ages 13–17'],
+     'Invitations':['Arrival stationery']
+    };
+    // Keep internal instructions and personal family details out of guest-facing content.
+    const privateText=/Jennifer|Grandma|groom|private|confessional|booking|booked|vendor|budget|cost|payment|password|key|safety decisions/i;
+    const chapters=guestChapters.map(([name,title,description,titles])=>{
+     const source=seed.chapters.find(c=>c.name===name);
+     const sections=(source?.details||[]).filter(s=>publicSections[name]?.includes(s.heading)).map(s=>({heading:s.heading,items:s.items.filter(item=>typeof item==='string'&&!privateText.test(item))})).filter(s=>s.items.length);
+     return {name,title,description,sections,visuals:seed.visuals.filter(v=>v.chapters.includes(name)||titles.includes(v.title)).map(({title,caption,image})=>({title,caption,image}))};
+    });
+    chapters.push({name:'Visual Gallery',title:'The complete visual collection',description:'Explore every design reference and celebration concept in the wedding book.',visuals:seed.visuals.map(({title,caption,image})=>({title,caption,image}))});
     return json({chapters});
    }
-   const allowed=new Set(guestChapters.flatMap(c=>c[3]));
-   const visual=seed.visuals.find(v=>v.image===name&&allowed.has(v.title));
+   const visual=seed.visuals.find(v=>v.image===name);
    if(visual)return new Response(await unseal(env,name),{headers:{...headers,'Content-Type':visual.mime}});
    return json({error:'Full book access required.'},403);
   }
