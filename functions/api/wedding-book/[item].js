@@ -80,12 +80,12 @@ export async function onRequest({request,env,params}){
     };
     // Keep internal instructions and personal family details out of guest-facing content.
     const privateText=/Jennifer|Grandma|groom|private|confessional|booking|booked|vendor|budget|cost|payment|password|key|safety decisions/i;
-    const order=['Invitations','Breakfast','Estate','Children','Teens','Lunch','Snacks','Drinks','Ceremony','Intermission','Reception','Dinner','Cake','Overnight Accommodations','Morning After'];
+    const order=['Invitations','Breakfast','Estate','Children','Teens','Lunch','Snacks','Drinks','Wedding Attire','Ceremony','Intermission','Reception','Dinner','Cake','Overnight Accommodations','Morning After'];
     const images={
      'Invitations':[34,28], 'Breakfast':[13], 'Estate':[5,3,6,7,33,38,0],
      'Children':[22,23], 'Teens':[24], 'Lunch':[14], 'Snacks':[15],
-     'Drinks':[20,37], 'Ceremony':[8,9,25,1],
-     'Intermission':[16], 'Reception':[4,32,29,39,40,2],
+     'Drinks':[20,37], 'Ceremony':[8,9],
+     'Intermission':[16], 'Reception':[4,32,29,39,40],
      'Dinner':[17], 'Cake':[12,18], 'Overnight Accommodations':[21,30,36], 'Morning After':[35]
     };
     const chapters=guestChapters.map(([name,title,description])=>{
@@ -95,6 +95,8 @@ export async function onRequest({request,env,params}){
       const v=seed.visuals.find(v=>v.image==='image-'+n);return v?[{title:v.title,caption:v.caption,image:v.image}]:[];
      })};
     });
+    const attire=seed.visuals.filter(v=>[1,2,25].includes(Number(v.image.split('-')[1]))).map(({title,caption,image})=>({title,caption,image}));
+    chapters.push({name:'Wedding Attire',title:'Ceremony & reception looks',description:'Explore the illustrated wedding portraits and coordinated ceremony and reception outfits.',sections:[],visuals:attire});
     const arrival=chapters.find(c=>c.name==='Invitations');
     const timeline=chapters.find(c=>c.name==='Timeline');
     const vision=chapters.find(c=>c.name==='Vision');
