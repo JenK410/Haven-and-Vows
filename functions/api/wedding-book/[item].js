@@ -1,15 +1,32 @@
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 const json=(value,status=200)=>Response.json(value,{status,headers});
 const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function authorized(request,env){
- const token=request.headers.get('Authorization');
- if(!token?.startsWith('Bearer ')||!env.SUPABASE_URL||!env.SUPABASE_PUBLISHABLE_KEY)return false;
- const base=env.SUPABASE_URL.replace(/\/$/,'');
- const h={apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:token};
- const user=await fetch(base+'/auth/v1/user',{headers:h});
- if(!user.ok)return false;
- const admin=await fetch(base+'/rest/v1/rpc/is_current_user_admin',{method:'POST',headers:{...h,'Content-Type':'application/json'},body:'{}'});
- return admin.ok&&(await admin.json())===true;
+const enc=new TextEncoder();
+const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+const un64=s=>decode(s.replaceAll('-','+').replaceAll('_','/'));
+async function signingKey(env){
+ if(!env.WEDDING_BOOK_KEY)throw Error('Book access is not configured');
+ return crypto.subtle.importKey('raw',decode(env.WEDDING_BOOK_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+}
+async function issue(env,role){
+ const payload=b64(enc.encode(JSON.stringify({role,exp:Math.floor(Date.now()/1000)+3600})));
+ const sig=await crypto.subtle.sign('HMAC',await signingKey(env),enc.encode(payload));
+ return payload+'.'+b64(sig);
+}
+async function roleFor(request,env){
+ try{
+  const token=request.headers.get('Authorization')?.match(/^Bearer ([\w-]+)\.([\w-]+)$/);
+  if(!token||!await crypto.subtle.verify('HMAC',await signingKey(env),un64(token[2]),enc.encode(token[1])))return null;
+  const {role,exp}=JSON.parse(new TextDecoder().decode(un64(token[1])));
+  return exp> Date.now()/1000&&['full','guest'].includes(role)?role:null;
+ }catch{return null}
+}
+async function equalPassword(a,b){
+ if(typeof a!=='string'||typeof b!=='string'||!b||a.length>128)return false;
+ const [x,y]=await Promise.all([a,b].map(v=>crypto.subtle.digest('SHA-256',enc.encode(v))));
+ const u=new Uint8Array(x),v=new Uint8Array(y);let diff=0;
+ for(let i=0;i<u.length;i++)diff|=u[i]^v[i];
+ return diff===0;
 }
 async function unseal(env,name){
  if(!env.WEDDING_BOOK_KEY||!env.ASSETS)throw Error('Book storage is not configured');
@@ -27,8 +44,32 @@ async function store(env,path,options={}){
 }
 export async function onRequest({request,env,params}){
  try{
-  if(!await authorized(request,env))return json({error:'Sign in with an authorized administrator account.'},403);
   const name=params.item;
+  if(name==='unlock'){
+   if(request.method!=='POST')return json({error:'Method not allowed.'},405);
+   if(request.headers.get('Origin')!==new URL(request.url).origin)return json({error:'Invalid origin.'},403);
+   const {password}=await request.json();
+   const role=await equalPassword(password,'Guest')?'guest':await equalPassword(password,env.WEDDING_BOOK_PASSWORD)?'full':null;
+   if(!role)return json({error:'Incorrect password.'},403);
+   return json({token:await issue(env,role),role});
+  }
+  const role=await roleFor(request,env);
+  if(!role)return json({error:'Enter your wedding book password.'},403);
+  if(role==='guest'){
+   if(name!=='overview'||request.method!=='GET')return json({error:'Full book access required.'},403);
+   const seed=JSON.parse(new TextDecoder().decode(await unseal(env,'contents')));
+   const descriptions={
+    'Vision':'The overall celebration vision and style.',
+    'Timeline':'The sequence of the wedding weekend.',
+    'Ceremony':'The ceremony experience and flow.',
+    'Invitations':'Guest communications and invitations.',
+    'Overnight Accommodations':'Ideas for staying overnight.',
+    'Breakfast':'Breakfast arrangements.',
+    'Lunch':'Lunch arrangements.',
+    'Snacks':'Refreshments and snack planning.'
+   };
+   return json({chapters:seed.chapters.filter(c=>Object.hasOwn(descriptions,c.name)).map(c=>({name:c.name,description:descriptions[c.name]}))});
+  }
   if(name==='lock')return json({ok:true});
   if(name==='plan'){
    const seed=JSON.parse(new TextDecoder().decode(await unseal(env,'contents')));

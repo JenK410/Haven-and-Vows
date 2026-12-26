@@ -21,16 +21,19 @@
   if(open){window.scrollTo(0,0);gate()}else{cleanup();panel.replaceChildren();logo.focus()}
  }
  function gate(message=''){
-  panel.innerHTML='<section class="wb-gate"><div class="wb-emblem">H &amp; V</div><p class="wb-kicker">PRIVATE WEDDING COLLECTION</p><h1>Arturo &amp; Jennifer</h1><p>Unlock the private wedding book with your authorized Haven &amp; Vows administrator account.</p><form><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><p role="alert">'+esc(message)+'</p><button>Unlock the book</button></form><button type="button" data-close>Return to Haven &amp; Vows</button></section>';
+  panel.innerHTML='<section class="wb-gate"><div class="wb-emblem">H &amp; V</div><p class="wb-kicker">PRIVATE WEDDING COLLECTION</p><h1>Arturo &amp; Jennifer</h1><p>Enter the wedding book password for full planning access, or the guest password for a celebration overview.</p><form><label>Wedding book password<input name="password" type="password" autocomplete="current-password" required></label><p role="alert">'+esc(message)+'</p><button>Open the book</button></form><button type="button" data-close>Return to Haven &amp; Vows</button></section>';
   panel.querySelector('[data-close]').onclick=close;
   panel.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);panel.querySelector('button').disabled=true;const run=++active;
-   try{const cfg=window.HAVEN_PORTAL_CONFIG;if(!cfg||!window.supabase)throw Error('Account access is unavailable.');
-    const client=window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-    const {data,error}=await client.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});
-    if(error)throw Error('Check your email and password.');if(run!==active)return;
-    token=data.session.access_token;await mount(run);
+   try{const response=await fetch('/api/wedding-book/unlock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:f.get('password')}),cache:'no-store'});
+    const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to open the book.');if(run!==active)return;
+    token=data.token;if(data.role==='guest'){await overview(run);return}await mount(run);
    }catch(err){if(run===active){token='';gate(err.message)}}
   };
+ }
+ async function overview(run){
+  const data=await (await request('/api/wedding-book/overview')).json();if(run!==active)return;
+  panel.innerHTML='<section class="wb-gate"><div class="wb-emblem">H &amp; V</div><p class="wb-kicker">GUEST OVERVIEW</p><h1>Arturo &amp; Jennifer</h1><p>A look at the celebration plan.</p><div>'+data.chapters.map(c=>'<article><h2>'+esc(c.name)+'</h2><p>'+esc(c.description)+'</p></article>').join('')+'</div><button type="button" data-close>Return to Haven &amp; Vows</button></section>';
+  panel.querySelector('[data-close]').onclick=close;
  }
  async function mount(run){
   const [css,mod]=await Promise.all([request('/api/wedding-book/planner-css'),request('/api/wedding-book/planner-module')]);
