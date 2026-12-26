@@ -1,3 +1,4 @@
+import {guestChapters} from '../../../src/guest-book.js';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 const json=(value,status=200)=>Response.json(value,{status,headers});
 const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -56,19 +57,18 @@ export async function onRequest({request,env,params}){
   const role=await roleFor(request,env);
   if(!role)return json({error:'Enter your wedding book password.'},403);
   if(role==='guest'){
-   if(name!=='overview'||request.method!=='GET')return json({error:'Full book access required.'},403);
+   if(request.method!=='GET')return json({error:'Full book access required.'},403);
    const seed=JSON.parse(new TextDecoder().decode(await unseal(env,'contents')));
-   const descriptions={
-    'Vision':'The overall celebration vision and style.',
-    'Timeline':'The sequence of the wedding weekend.',
-    'Ceremony':'The ceremony experience and flow.',
-    'Invitations':'Guest communications and invitations.',
-    'Overnight Accommodations':'Ideas for staying overnight.',
-    'Breakfast':'Breakfast arrangements.',
-    'Lunch':'Lunch arrangements.',
-    'Snacks':'Refreshments and snack planning.'
-   };
-   return json({chapters:seed.chapters.filter(c=>Object.hasOwn(descriptions,c.name)).map(c=>({name:c.name,description:descriptions[c.name]}))});
+   if(name==='overview'){
+    const chapters=guestChapters.map(([name,title,description,titles])=>({name,title,description,visuals:titles.flatMap(t=>{
+     const v=seed.visuals.find(v=>v.title===t);return v?[{title:v.title,caption:v.caption,image:v.image}]:[];
+    })}));
+    return json({chapters});
+   }
+   const allowed=new Set(guestChapters.flatMap(c=>c[3]));
+   const visual=seed.visuals.find(v=>v.image===name&&allowed.has(v.title));
+   if(visual)return new Response(await unseal(env,name),{headers:{...headers,'Content-Type':visual.mime}});
+   return json({error:'Full book access required.'},403);
   }
   if(name==='lock')return json({ok:true});
   if(name==='plan'){

@@ -13,3 +13,19 @@ body.haven-book-open{background:#e5f0e9;color:#30473a}
 .haven-book-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px;background:#e0efe5;color:#30473a;font:italic 18px Georgia;border-bottom:1px solid #b9cdbf}
 .haven-book-toolbar button{font:14px Arial}
 #haven-book-root{font-family:Arial,sans-serif}
+.wb-guest{max-width:1440px;margin:auto;padding:clamp(20px,4vw,64px)}
+.wb-guest h1{font:normal clamp(38px,6vw,80px)/1.1 Georgia;margin:12px 0}
+.wb-guest-intro,.wb-guest-chapter>p:not(.wb-kicker){font:clamp(17px,2vw,22px)/1.65 Georgia;max-width:850px}
+.wb-guest-layout{display:grid;grid-template-columns:minmax(170px,240px) minmax(0,1fr);gap:clamp(20px,4vw,60px);margin-top:32px}
+.wb-guest-layout nav{display:flex;flex-direction:column;gap:6px}
+.wb-guest-layout button{cursor:pointer;border:1px solid #b7cbbd;background:#f7fbf8;color:#30473a;padding:12px;text-align:left;font:15px Arial}
+.wb-guest-layout button[aria-current=page]{background:#41684e;color:white}
+.wb-guest-chapter{min-width:0;background:#fff;border:1px solid #c0d4c6;padding:clamp(18px,3vw,42px)}
+.wb-guest-chapter h2{font:normal clamp(30px,4vw,54px)/1.2 Georgia;margin:10px 0}
+.wb-guest-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:18px;margin-top:24px}
+.wb-guest-gallery figure{margin:0;background:#f0f6f1}
+.wb-guest-gallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.wb-guest-gallery figcaption{padding:14px;font:14px/1.5 Arial}
+.wb-guest-controls{display:flex;justify-content:space-between;gap:8px;margin-top:24px}
+.wb-guest-controls button:disabled{opacity:.45;cursor:default}
+@media(max-width:700px){.wb-guest-layout{grid-template-columns:1fr}.wb-guest-layout nav{flex-direction:row;overflow-x:auto;padding-bottom:8px}.wb-guest-layout nav button{white-space:nowrap}}

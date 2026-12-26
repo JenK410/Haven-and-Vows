@@ -32,8 +32,23 @@
  }
  async function overview(run){
   const data=await (await request('/api/wedding-book/overview')).json();if(run!==active)return;
-  panel.innerHTML='<section class="wb-gate"><div class="wb-emblem">H &amp; V</div><p class="wb-kicker">GUEST OVERVIEW</p><h1>Arturo &amp; Jennifer</h1><p>A look at the celebration plan.</p><div>'+data.chapters.map(c=>'<article><h2>'+esc(c.name)+'</h2><p>'+esc(c.description)+'</p></article>').join('')+'</div><button type="button" data-close>Return to Haven &amp; Vows</button></section>';
+  panel.innerHTML='<div class="haven-book-toolbar"><span>Haven &amp; Vows · Guest wedding book</span><button type="button" data-close>Close book ×</button></div><section class="wb-guest"><p class="wb-kicker">GUEST WEDDING COLLECTION</p><h1>Arturo &amp; Jennifer</h1><p class="wb-guest-intro">Explore the celebration, from the first breakfast to the final dance.</p><div class="wb-guest-layout"><nav aria-label="Book chapters"></nav><article class="wb-guest-chapter"></article></div></section>';
   panel.querySelector('[data-close]').onclick=close;
+  const nav=panel.querySelector('nav'),page=panel.querySelector('.wb-guest-chapter');
+  function chapter(i){
+   const c=data.chapters[i];if(!c)return;
+   nav.querySelectorAll('button').forEach((b,j)=>{b.setAttribute('aria-current',j===i?'page':'false')});
+   page.innerHTML='<p class="wb-kicker">CHAPTER '+String(i+1).padStart(2,'0')+'</p><h2>'+esc(c.title)+'</h2><p>'+esc(c.description)+'</p><div class="wb-guest-gallery">'+c.visuals.map(v=>'<figure><img alt="'+esc(v.title)+'"><figcaption><strong>'+esc(v.title)+'</strong><br>'+esc(v.caption)+'</figcaption></figure>').join('')+'</div><div class="wb-guest-controls"><button data-prev '+(i===0?'disabled':'')+'>Previous</button><button data-next '+(i===data.chapters.length-1?'disabled':'')+'>Next chapter</button></div>';
+   page.querySelectorAll('img').forEach((img,j)=>{
+    const src='/api/wedding-book/'+c.visuals[j].image;
+    if(!blobs.has(src))blobs.set(src,request(src).then(r=>r.blob()).then(b=>URL.createObjectURL(b)));
+    blobs.get(src).then(url=>{if(img.isConnected)img.src=url}).catch(()=>{img.alt='Image temporarily unavailable';blobs.delete(src)});
+   });
+   page.querySelector('[data-prev]').onclick=()=>chapter(i-1);
+   page.querySelector('[data-next]').onclick=()=>chapter(i+1);
+  }
+  data.chapters.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=c.name;b.onclick=()=>chapter(i);nav.append(b)});
+  chapter(0);
  }
  async function mount(run){
   const [css,mod]=await Promise.all([request('/api/wedding-book/planner-css'),request('/api/wedding-book/planner-module')]);
