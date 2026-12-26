@@ -32,10 +32,12 @@
  }
  async function overview(run){
   const data=await (await request('/api/wedding-book/overview')).json();if(run!==active)return;
-  panel.innerHTML='<div class="haven-book-toolbar"><span>Haven &amp; Vows · Guest wedding book</span><button type="button" data-close>Close book ×</button></div><section class="wb-guest"><p class="wb-kicker">THE WEDDING BOOK · JANUARY 1, 2031</p><h1>Arturo &amp; Jennifer</h1><p class="wb-guest-intro">Follow the celebration from guest arrival through the morning-after breakfast.</p><div class="wb-guest-layout"><aside class="wb-book-sidebar"><button type="button" data-overview>Book overview</button><p class="wb-kicker">CHAPTERS</p><nav aria-label="Book chapters"></nav></aside><article class="wb-guest-chapter"></article></div></section>';
+  panel.innerHTML='<div class="haven-book-toolbar"><span>Haven &amp; Vows · Guest wedding book</span><button type="button" data-close>Close book ×</button></div><section class="wb-guest"><p class="wb-kicker">THE WEDDING BOOK · JANUARY 1, 2031</p><h1>Arturo &amp; Jennifer</h1><p class="wb-guest-intro">Follow the celebration from guest arrival through the morning-after breakfast.</p><div class="wb-mobile-navigation"><label for="wb-mobile-chapter">Explore the wedding book</label><select id="wb-mobile-chapter"><option value="-1">Book overview</option></select></div><div class="wb-guest-layout"><aside class="wb-book-sidebar"><button type="button" data-overview>Book overview</button><p class="wb-kicker">CHAPTERS</p><nav aria-label="Book chapters"></nav></aside><article class="wb-guest-chapter"></article></div></section>';
   panel.querySelector('[data-close]').onclick=close;
-  const nav=panel.querySelector('nav'),page=panel.querySelector('.wb-guest-chapter');
+  const nav=panel.querySelector('nav'),page=panel.querySelector('.wb-guest-chapter'),select=panel.querySelector('#wb-mobile-chapter');
+  select.onchange=()=>{const i=Number(select.value);if(i<0)cover();else chapter(i);page.scrollIntoView({behavior:'smooth',block:'start'})};
   function cover(){
+   select.value="-1";
    nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current','false'));
    panel.querySelector('[data-overview]').setAttribute('aria-current','page');
    page.innerHTML='<p class="wb-kicker">THE WEDDING BOOK</p><h2>Inside the celebration</h2><div class="wb-chapter-cards"></div>';
@@ -51,6 +53,7 @@
    });
   }
   function chapter(i){
+   select.value=String(i);
    const c=data.chapters[i];if(!c)return;
    panel.querySelector('[data-overview]').setAttribute('aria-current','false');
    nav.querySelectorAll('button').forEach((b,j)=>{b.setAttribute('aria-current',j===i?'page':'false')});
@@ -75,7 +78,7 @@
    page.querySelector('[data-prev]').onclick=()=>go(i-1);
    page.querySelector('[data-next]').onclick=()=>go(i+1);
   }
-  data.chapters.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=String(i+1).padStart(2,'0')+' · '+c.name;b.onclick=()=>{chapter(i);page.scrollIntoView({behavior:'smooth',block:'start'})};nav.append(b)});
+  data.chapters.forEach((c,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1).padStart(2,'0')+' · '+c.name;select.append(option);const b=document.createElement('button');b.type='button';b.textContent=String(i+1).padStart(2,'0')+' · '+c.name;b.onclick=()=>{chapter(i);page.scrollIntoView({behavior:'smooth',block:'start'})};nav.append(b)});
   panel.querySelector('[data-overview]').onclick=()=>{cover();page.scrollIntoView({behavior:'smooth',block:'start'})};
   cover();
  }
