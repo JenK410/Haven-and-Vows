@@ -3,3 +3,5 @@
 /admin /admin/ 301
 /proposal /proposal/ 301
 /proposal/success /proposal/success/ 301
+/Arturo&Jennifer /index.html 200
+/Arturo%26Jennifer /index.html 200

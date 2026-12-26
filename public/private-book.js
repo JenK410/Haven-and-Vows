@@ -22,6 +22,11 @@
   header.insertAdjacentElement('afterend', panel);
   logo.setAttribute('aria-controls', panel.id);
   logo.setAttribute('aria-expanded', 'false');
+  const bookPath = '/Arturo&Jennifer';
+  const atBookPath = () => {
+    try { return decodeURIComponent(location.pathname).replace(/\/$/, '').toLowerCase() === bookPath.toLowerCase(); }
+    catch { return false; }
+  };
   const toggle = (open) => {
     panel.hidden = !open;
     logo.setAttribute('aria-expanded', String(open));
@@ -36,7 +41,15 @@
   logo.addEventListener('click', (event) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    toggle(panel.hidden);
+    const open = panel.hidden;
+    if (open && !atBookPath()) history.pushState({ privateBook: true }, '', bookPath);
+    else if (!open && atBookPath()) history.pushState({}, '', '/');
+    toggle(open);
   });
-  close.addEventListener('click', () => toggle(false));
+  close.addEventListener('click', () => {
+    if (atBookPath()) history.pushState({}, '', '/');
+    toggle(false);
+  });
+  window.addEventListener('popstate', () => toggle(atBookPath()));
+  if (atBookPath()) toggle(true);
 })();
