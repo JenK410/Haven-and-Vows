@@ -80,15 +80,35 @@ export async function onRequest({request,env,params}){
     };
     // Keep internal instructions and personal family details out of guest-facing content.
     const privateText=/Jennifer|Grandma|groom|private|confessional|booking|booked|vendor|budget|cost|payment|password|key|safety decisions/i;
-    const chapters=guestChapters.map(([name,title,description,titles])=>{
+    const order=['Invitations','Breakfast','Estate','Children','Teens','Lunch','Snacks','Drinks','Ceremony','Intermission','Reception','Dinner','Cake','Overnight Accommodations','Morning After'];
+    const images={
+     'Invitations':[34,28], 'Breakfast':[13], 'Estate':[5,3,6,7,33,38],
+     'Children':[22,23], 'Teens':[24], 'Lunch':[14], 'Snacks':[15],
+     'Drinks':[20,37], 'Ceremony':[8,9,10,11,1,25],
+     'Intermission':[16], 'Reception':[4,32,29,39,40,26,27,2],
+     'Dinner':[17], 'Cake':[12,18], 'Overnight Accommodations':[21,30,36], 'Morning After':[35]
+    };
+    const chapters=guestChapters.map(([name,title,description])=>{
      const source=seed.chapters.find(c=>c.name===name);
      const sections=(source?.details||[]).filter(s=>publicSections[name]?.includes(s.heading)).map(s=>({heading:s.heading,items:s.items.filter(item=>typeof item==='string'&&!privateText.test(item))})).filter(s=>s.items.length);
-     return {name,title,description,sections,visuals:seed.visuals.filter(v=>v.chapters.includes(name)||titles.includes(v.title)).map(({title,caption,image})=>({title,caption,image}))};
+     return {name,title,description,sections,visuals:(images[name]||[]).flatMap(n=>{
+      const v=seed.visuals.find(v=>v.image==='image-'+n);return v?[{title:v.title,caption:v.caption,image:v.image}]:[];
+     })};
     });
-    chapters.push({name:'Visual Gallery',title:'The complete visual collection',description:'Explore every design reference and celebration concept in the wedding book.',visuals:seed.visuals.map(({title,caption,image})=>({title,caption,image}))});
-    return json({chapters});
+    const arrival=chapters.find(c=>c.name==='Invitations');
+    const timeline=chapters.find(c=>c.name==='Timeline');
+    const vision=chapters.find(c=>c.name==='Vision');
+    arrival.name='Guest Arrival';arrival.title='Guest arrival · January 1';
+    arrival.description='Guests arrive gradually from 8–11 AM, with parking assistance and a welcome guide for the day.';
+    arrival.sections=[...vision.sections,...timeline.sections.filter(s=>s.heading==='Welcome & gentle day guide').map(s=>({...s,items:s.items.filter(t=>!t.includes('January 2'))})) ,...arrival.sections];
+    const night=chapters.find(c=>c.name==='Overnight Accommodations');
+    const morning=night.sections.filter(s=>s.heading==='January 2 · The Morning After');
+    night.sections=night.sections.filter(s=>s.heading!=='January 2 · The Morning After');
+    night.description='Overnight family can settle in after the celebration for relaxed late-night time.';
+    chapters.push({name:'Morning After',title:'January 2 · The Morning After',description:'A relaxed tableside recovery breakfast is planned from 9 AM to noon.',sections:morning,visuals:seed.visuals.filter(v=>v.image==='image-35').map(({title,caption,image})=>({title,caption,image}))});
+    return json({chapters:order.map(name=>name==='Invitations'?arrival:chapters.find(c=>c.name===name)).filter(Boolean)});
    }
-   const visual=seed.visuals.find(v=>v.image===name);
+   const visual=seed.visuals.find(v=>v.image===name&&!['image-0','image-19','image-31'].includes(v.image));
    if(visual)return new Response(await unseal(env,name),{headers:{...headers,'Content-Type':visual.mime}});
    return json({error:'Full book access required.'},403);
   }

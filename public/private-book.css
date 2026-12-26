@@ -28,4 +28,12 @@ body.haven-book-open{background:#e5f0e9;color:#30473a}
 .wb-guest-gallery figcaption{padding:14px;font:14px/1.5 Arial}
 .wb-guest-controls{display:flex;justify-content:space-between;gap:8px;margin-top:24px}
 .wb-guest-controls button:disabled{opacity:.45;cursor:default}
+.wb-guest-section{margin:24px 0;border-top:1px solid #d6e3da;padding-top:12px}
+.wb-guest-section h3{font:normal 25px Georgia;margin:8px 0}
+.wb-guest-section li{font:16px/1.6 Arial;margin:8px 0}
+.wb-guest-gallery figure[role=button]{cursor:zoom-in}
+.wb-image-dialog{border:1px solid #b7cbbd;background:#fff;max-width:95vw;max-height:95vh;padding:12px}
+.wb-image-dialog img{display:block;max-width:90vw;max-height:80vh;object-fit:contain}
+.wb-image-dialog button{display:block;margin:0 0 10px auto}
+.wb-image-dialog::backdrop{background:#20382bcc}
 @media(max-width:700px){.wb-guest-layout{grid-template-columns:1fr}.wb-guest-layout nav{flex-direction:row;overflow-x:auto;padding-bottom:8px}.wb-guest-layout nav button{white-space:nowrap}}

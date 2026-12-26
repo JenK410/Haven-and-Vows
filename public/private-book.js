@@ -32,7 +32,7 @@
  }
  async function overview(run){
   const data=await (await request('/api/wedding-book/overview')).json();if(run!==active)return;
-  panel.innerHTML='<div class="haven-book-toolbar"><span>Haven &amp; Vows · Guest wedding book</span><button type="button" data-close>Close book ×</button></div><section class="wb-guest"><p class="wb-kicker">GUEST WEDDING COLLECTION</p><h1>Arturo &amp; Jennifer</h1><p class="wb-guest-intro">Explore the celebration, from the first breakfast to the final dance.</p><div class="wb-guest-layout"><nav aria-label="Book chapters"></nav><article class="wb-guest-chapter"></article></div></section>';
+  panel.innerHTML='<div class="haven-book-toolbar"><span>Haven &amp; Vows · Guest wedding book</span><button type="button" data-close>Close book ×</button></div><section class="wb-guest"><p class="wb-kicker">GUEST WEDDING COLLECTION</p><h1>Arturo &amp; Jennifer</h1><p class="wb-guest-intro">Follow the celebration from guest arrival through the morning-after breakfast.</p><div class="wb-guest-layout"><nav aria-label="Book chapters"></nav><article class="wb-guest-chapter"></article></div></section>';
   panel.querySelector('[data-close]').onclick=close;
   const nav=panel.querySelector('nav'),page=panel.querySelector('.wb-guest-chapter');
   function chapter(i){
@@ -46,10 +46,20 @@
     if(!blobs.has(src))blobs.set(src,request(src).then(r=>r.blob()).then(b=>URL.createObjectURL(b)));
     blobs.get(src).then(url=>{if(img.isConnected)img.src=url}).catch(()=>{img.alt='Image temporarily unavailable';blobs.delete(src)});
    });
-   page.querySelector('[data-prev]').onclick=()=>chapter(i-1);
-   page.querySelector('[data-next]').onclick=()=>chapter(i+1);
+   page.querySelectorAll('.wb-guest-gallery figure').forEach(figure=>{
+    figure.tabIndex=0;figure.setAttribute('role','button');figure.setAttribute('aria-label','Enlarge '+figure.querySelector('img').alt);
+    const enlarge=()=>{const img=figure.querySelector('img');if(!img.src.startsWith('blob:'))return;
+     const dialog=document.createElement('dialog');dialog.className='wb-image-dialog';
+     dialog.innerHTML='<button type="button" aria-label="Close image">Close ×</button><img src="'+esc(img.src)+'" alt="'+esc(img.alt)+'">';
+     panel.append(dialog);dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.showModal();
+    };
+    figure.onclick=enlarge;figure.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enlarge()}};
+   });
+   const go=n=>{chapter(n);page.scrollIntoView({behavior:'smooth',block:'start'})};
+   page.querySelector('[data-prev]').onclick=()=>go(i-1);
+   page.querySelector('[data-next]').onclick=()=>go(i+1);
   }
-  data.chapters.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=c.name;b.onclick=()=>chapter(i);nav.append(b)});
+  data.chapters.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=String(i+1).padStart(2,'0')+' · '+c.name;b.onclick=()=>{chapter(i);page.scrollIntoView({behavior:'smooth',block:'start'})};nav.append(b)});
   chapter(0);
  }
  async function mount(run){
