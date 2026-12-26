@@ -92,7 +92,7 @@ export async function onRequest({request,env,params}){
      const source=seed.chapters.find(c=>c.name===name);
      const sections=(source?.details||[]).filter(s=>publicSections[name]?.includes(s.heading)).map(s=>({heading:s.heading,items:s.items.filter(item=>typeof item==='string'&&!privateText.test(item))})).filter(s=>s.items.length);
      return {name,title,description,sections,visuals:(images[name]||[]).flatMap(n=>{
-      const v=seed.visuals.find(v=>v.image==='image-'+n);return v?[{title:v.title,caption:v.caption,image:v.image}]:[];
+      const v=seed.visuals.find(v=>v.image==='image-'+n);return v?[{title:v.image==='image-41'?'':v.title,caption:v.image==='image-41'?'':v.caption,image:v.image}]:[];
      })};
     });
     const attire=seed.visuals.filter(v=>[1,2,25].includes(Number(v.image.split('-')[1]))).map(({title,caption,image})=>({title,caption,image}));
@@ -103,7 +103,6 @@ export async function onRequest({request,env,params}){
     arrival.name='Guest Arrival';arrival.title='Guest arrival · January 1';
     arrival.description='Guests arrive gradually from 8–11 AM, with parking assistance and a welcome guide for the day.';
     arrival.sections=[...vision.sections,...timeline.sections.filter(s=>s.heading==='Welcome & gentle day guide').map(s=>({...s,items:s.items.filter(t=>!t.includes('January 2'))})) ,...arrival.sections];
-    arrival.sections.push({heading:'Guest community',items:['The celebration will welcome a mostly Mexican guest community, with some white and Black guests. The planned maximum is 44 people, including the couple and children.']});
     const night=chapters.find(c=>c.name==='Overnight Accommodations');
     const morning=night.sections.filter(s=>s.heading==='January 2 · The Morning After');
     night.sections=night.sections.filter(s=>s.heading!=='January 2 · The Morning After');

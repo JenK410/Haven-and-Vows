@@ -38,7 +38,7 @@
   function chapter(i){
    const c=data.chapters[i];if(!c)return;
    nav.querySelectorAll('button').forEach((b,j)=>{b.setAttribute('aria-current',j===i?'page':'false')});
-   page.innerHTML='<p class="wb-kicker">CHAPTER '+String(i+1).padStart(2,'0')+'</p><h2>'+esc(c.title)+'</h2><p>'+esc(c.description)+'</p><div class="wb-guest-gallery">'+c.visuals.map(v=>'<figure><img loading="lazy" alt="'+esc(v.title)+'"><figcaption><strong>'+esc(v.title)+'</strong><br>'+esc(v.caption)+'</figcaption></figure>').join('')+'</div><div class="wb-guest-controls"><button data-prev '+(i===0?'disabled':'')+'>Previous</button><button data-next '+(i===data.chapters.length-1?'disabled':'')+'>Next chapter</button></div>';
+   page.innerHTML='<p class="wb-kicker">CHAPTER '+String(i+1).padStart(2,'0')+'</p><h2>'+esc(c.title)+'</h2><p>'+esc(c.description)+'</p><div class="wb-guest-gallery">'+c.visuals.map(v=>'<figure><img loading="lazy" alt="'+esc(v.title||'Wedding illustration')+'">'+(v.title||v.caption?'<figcaption><strong>'+esc(v.title)+'</strong><br>'+esc(v.caption)+'</figcaption>':'')+'</figure>').join('')+'</div><div class="wb-guest-controls"><button data-prev '+(i===0?'disabled':'')+'>Previous</button><button data-next '+(i===data.chapters.length-1?'disabled':'')+'>Next chapter</button></div>';
    const gallery=page.querySelector('.wb-guest-gallery');
    gallery.insertAdjacentHTML('beforebegin',(c.sections||[]).map(s=>'<section class="wb-guest-section"><h3>'+esc(s.heading)+'</h3><ul>'+s.items.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></section>').join(''));
    page.querySelectorAll('img').forEach((img,j)=>{
