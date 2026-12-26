@@ -104,7 +104,9 @@ export async function onRequest({request,env,params}){
       const v=seed.visuals.find(v=>v.image==='image-'+n);return v?[{title:v.image==='image-41'?'':v.title,caption:v.image==='image-41'?'':v.caption,image:v.image}]:[];
      })};
     });
-    const attire=seed.visuals.filter(v=>[1,2,25].includes(Number(v.image.split('-')[1]))).map(({title,caption,image})=>({title,caption,image}));
+    const attire=['image-25','image-1','image-54','image-2'].flatMap(id=>{
+     const v=seed.visuals.find(v=>v.image===id);return v?[{title:v.title,caption:v.caption,image:v.image}]:[];
+    });
     chapters.push({name:'Wedding Attire',title:'Ceremony & reception looks',description:'Explore the illustrated wedding portraits and coordinated ceremony and reception outfits.',sections:[],visuals:attire});
     const arrival=chapters.find(c=>c.name==='Invitations');
     const timeline=chapters.find(c=>c.name==='Timeline');
