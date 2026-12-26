@@ -90,7 +90,7 @@ export async function onRequest({request,env,params}){
     };
     const extraVisuals={
      'Invitations':[42],'Breakfast':[43],'Dinner':[44],'Ceremony':[45],
-     'Reception':[46],'Lunch':[47],'Drinks':[48],'Cake':[49],
+     'Reception':[46],'Lunch':[47],'Drinks':[48],
      'Children':[50],'Teens':[51],'Overnight Accommodations':[52],'Morning After':[53]
     };
     const chapters=guestChapters.map(([name,title,description])=>{
