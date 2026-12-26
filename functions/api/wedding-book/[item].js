@@ -82,7 +82,7 @@ export async function onRequest({request,env,params}){
     const privateText=/Jennifer|Grandma|groom|private|confessional|booking|booked|vendor|budget|cost|payment|password|key|safety decisions/i;
     const order=['Invitations','Breakfast','Estate','Children','Teens','Lunch','Snacks','Drinks','Wedding Attire','Ceremony','Intermission','Reception','Dinner','Cake','Overnight Accommodations','Morning After'];
     const images={
-     'Invitations':[34,28], 'Breakfast':[13], 'Estate':[5,3,6,7,33,38,0],
+     'Invitations':[34,28,41], 'Breakfast':[13], 'Estate':[5,3,6,7,33,38,0],
      'Children':[22,23], 'Teens':[24], 'Lunch':[14], 'Snacks':[15],
      'Drinks':[20,37], 'Ceremony':[8,9],
      'Intermission':[16], 'Reception':[4,32,29,39,40],
