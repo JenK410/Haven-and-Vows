@@ -88,6 +88,11 @@ export async function onRequest({request,env,params}){
      'Intermission':[16], 'Reception':[4,32,29,39,40],
      'Dinner':[17], 'Cake':[12,18], 'Overnight Accommodations':[21,30,36], 'Morning After':[35]
     };
+    const extraVisuals={
+     'Invitations':[42],'Breakfast':[43],'Dinner':[44],'Ceremony':[45],
+     'Reception':[46],'Lunch':[47],'Drinks':[48],'Cake':[49],
+     'Children':[50],'Teens':[51],'Overnight Accommodations':[52],'Morning After':[53]
+    };
     const chapters=guestChapters.map(([name,title,description])=>{
      const source=seed.chapters.find(c=>c.name===name);
      const sections=(source?.details||[]).filter(s=>publicSections[name]?.includes(s.heading)).map(s=>({heading:s.heading,items:s.items.filter(item=>typeof item==='string'&&!privateText.test(item))})).filter(s=>s.items.length);
@@ -95,7 +100,7 @@ export async function onRequest({request,env,params}){
       const proteins=sections.find(s=>s.heading==='Proteins');
       if(proteins&&!proteins.items.some(t=>/lamb chops/i.test(t)))proteins.items.splice(1,0,'Rosemary-garlic lamb chops.');
      }
-     return {name,title,description,sections,visuals:(images[name]||[]).flatMap(n=>{
+     return {name,title,description,sections,visuals:[...(images[name]||[]),...(extraVisuals[name]||[])].flatMap(n=>{
       const v=seed.visuals.find(v=>v.image==='image-'+n);return v?[{title:v.image==='image-41'?'':v.title,caption:v.image==='image-41'?'':v.caption,image:v.image}]:[];
      })};
     });
@@ -111,7 +116,7 @@ export async function onRequest({request,env,params}){
     const morning=night.sections.filter(s=>s.heading==='January 2 · The Morning After');
     night.sections=night.sections.filter(s=>s.heading!=='January 2 · The Morning After');
     night.description='Overnight family can settle in after the celebration for relaxed late-night time.';
-    chapters.push({name:'Morning After',title:'January 2 · The Morning After',description:'A relaxed tableside recovery breakfast is planned from 9 AM to noon.',sections:morning,visuals:seed.visuals.filter(v=>v.image==='image-35').map(({title,caption,image})=>({title,caption,image}))});
+    chapters.push({name:'Morning After',title:'January 2 · The Morning After',description:'A relaxed tableside recovery breakfast is planned from 9 AM to noon.',sections:morning,visuals:seed.visuals.filter(v=>['image-35','image-53'].includes(v.image)).map(({title,caption,image})=>({title,caption,image}))});
     return json({chapters:order.map(name=>name==='Invitations'?arrival:chapters.find(c=>c.name===name)).filter(Boolean)});
    }
    const visual=seed.visuals.find(v=>v.image===name&&!['image-19','image-31'].includes(v.image));
