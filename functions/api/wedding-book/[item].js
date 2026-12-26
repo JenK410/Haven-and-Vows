@@ -82,8 +82,8 @@ export async function onRequest({request,env,params}){
     const privateText=/Jennifer|Grandma|groom|private|confessional|booking|booked|vendor|budget|cost|payment|password|key|safety decisions/i;
     const order=['Invitations','Breakfast','Estate','Children','Teens','Lunch','Snacks','Drinks','Ceremony','Intermission','Reception','Dinner','Cake','Overnight Accommodations','Morning After'];
     const images={
-     'Invitations':[34,28], 'Breakfast':[13], 'Estate':[5,3,6,7,33,38,31],
-     'Children':[22,23,0], 'Teens':[24], 'Lunch':[14], 'Snacks':[15],
+     'Invitations':[34,28], 'Breakfast':[13], 'Estate':[5,3,6,7,33,38,0],
+     'Children':[22,23], 'Teens':[24], 'Lunch':[14], 'Snacks':[15],
      'Drinks':[20,37], 'Ceremony':[8,9,25,1],
      'Intermission':[16], 'Reception':[4,32,29,39,40,2],
      'Dinner':[17], 'Cake':[12,18], 'Overnight Accommodations':[21,30,36], 'Morning After':[35]
@@ -108,7 +108,7 @@ export async function onRequest({request,env,params}){
     chapters.push({name:'Morning After',title:'January 2 · The Morning After',description:'A relaxed tableside recovery breakfast is planned from 9 AM to noon.',sections:morning,visuals:seed.visuals.filter(v=>v.image==='image-35').map(({title,caption,image})=>({title,caption,image}))});
     return json({chapters:order.map(name=>name==='Invitations'?arrival:chapters.find(c=>c.name===name)).filter(Boolean)});
    }
-   const visual=seed.visuals.find(v=>v.image===name&&v.image!=='image-19');
+   const visual=seed.visuals.find(v=>v.image===name&&!['image-19','image-31'].includes(v.image));
    if(visual)return new Response(await unseal(env,name),{headers:{...headers,'Content-Type':visual.mime}});
    return json({error:'Full book access required.'},403);
   }
